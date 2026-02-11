@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>شات ملك لربح المال</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <style>
+        body { background-color: #f0f2f5; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .chat-container { height: calc(100vh - 140px); overflow-y: auto; }
+        .message { max-width: 80%; margin-bottom: 10px; padding: 10px; border-radius: 15px; position: relative; }
+        .sent { background-color: #dcf8c6; align-self: flex-start; margin-right: auto; }
+        .received { background-color: #ffffff; align-self: flex-end; margin-left: auto; border: 1px solid #ddd; }
+        .crown-icon { color: #ffd700; }
+    </style>
+</head>
+<body class="flex flex-col h-screen">
+
+    <header class="bg-green-600 text-white p-4 shadow-lg flex justify-between items-center">
+        <div class="flex items-center gap-2">
+            <span class="text-2xl crown-icon">👑</span>
+            <h1 class="font-bold text-lg">شات ملك لربح المال</h1>
+        </div>
+        <div id="user-balance" class="bg-green-800 px-3 py-1 rounded-full text-sm">
+            رصيدي: 0.00$
+        </div>
+    </header>
+
+    <main id="chat-box" class="chat-container p-4 flex flex-col space-y-2 flex-grow">
+        <div class="text-center text-gray-500 text-sm my-4">جاري تحميل المحادثات...</div>
+    </main>
+
+    <footer class="p-4 bg-white border-t flex gap-2 items-center">
+        <input type="text" id="message-input" placeholder="اكتب رسالتك هنا..." 
+               class="flex-grow border rounded-full px-4 py-2 focus:outline-none focus:border-green-500">
+        <button id="send-btn" class="bg-green-600 text-white p-2 rounded-full hover:bg-green-700 transition">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9-2-9-18-9 18 9 2zm0 0v-8" />
+            </svg>
+        </button>
+    </footer>
+
+    <script>
+        // إعدادات Firebase الخاصة بك
+        const firebaseConfig = {
+            databaseURL: "https://malakchat-4105e-default-rtdb.firebaseio.com/"
+        };
+        
+        // تشغيل Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        // متغيرات الواجهة
+        const chatBox = document.getElementById('chat-box');
+        const messageInput = document.getElementById('message-input');
+        const sendBtn = document.getElementById('send-btn');
+        const balanceDisplay = document.getElementById('user-balance');
+
+        let myBalance = 0;
+
+        // وظيفة لإضافة رسالة للواجهة
+        function appendMessage(text, type) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `message ${type === 'sent' ? 'sent' : 'received'} shadow-sm`;
+            msgDiv.innerText = text;
+            chatBox.appendChild(msgDiv);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        // إرسال الرسالة لقاعدة البيانات
+        sendBtn.onclick = () => {
+            const text = messageInput.value.trim();
+            if (text !== "") {
+                db.ref('messages').push({
+                    text: text,
+                    timestamp: Date.now(),
+                    user: "User_" + Math.floor(Math.random() * 1000)
+                });
+                messageInput.value = "";
+                
+                // إضافة ربح وهمي عند كل رسالة (مثال)
+                myBalance += 0.01;
+                balanceDisplay.innerText = `رصيدي: ${myBalance.toFixed(2)}$`;
+            }
+        };
+
+        // استقبال الرسائل من Firebase فور حدوثها
+        db.ref('messages').limitToLast(20).on('child_added', (snapshot) => {
+            const data = snapshot.val();
+            // مسح رسالة التحميل أول مرة
+            if (chatBox.innerHTML.includes("جاري تحميل")) chatBox.innerHTML = "";
+            appendMessage(data.text, 'received');
+        });
+
+        // السماح بالإرسال عند ضغط Enter
+        messageInput.addEventListener("keypress", (e) => {
+            if (e.key === "Enter") sendBtn.click();
+        });
+    </script>
+</body>
+</html>
